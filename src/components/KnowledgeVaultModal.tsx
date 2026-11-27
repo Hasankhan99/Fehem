@@ -46,7 +46,7 @@ export const KnowledgeVaultModal: React.FC<KnowledgeVaultModalProps> = ({
     md += `## 📊 Learning Progress\n`;
     md += `- Action Items Implemented: ${totalCompletedActions}\n`;
     md += `- Quiz Retention Score: ${correctQuizzesCount} / ${answeredQuizzesCount} correct\n`;
-    md += `- Bookmarked Micro-Reels: ${bookmarkedReels.length}\n\n`;
+    md += `- Saved reels: ${bookmarkedReels.length}\n\n`;
 
     md += `## 📚 Saved Summaries & Key Takeaways\n\n`;
 
@@ -93,7 +93,7 @@ export const KnowledgeVaultModal: React.FC<KnowledgeVaultModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label="Study notes" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-200">
       <div className="w-full max-w-2xl max-h-[88vh] glass-panel bg-neutral-950/85 rounded-3xl border border-white/15 shadow-2xl flex flex-col overflow-hidden relative">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
@@ -107,7 +107,7 @@ export const KnowledgeVaultModal: React.FC<KnowledgeVaultModalProps> = ({
             </div>
           </div>
 
-          <button
+          <button aria-label="Close"
             id="btn-close-vault-modal"
             onClick={onClose}
             className="p-2 rounded-full glass-pill text-white/70 hover:text-white transition-colors"

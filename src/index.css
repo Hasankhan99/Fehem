@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/*
+ * Fehem theme: a night-time reading room.
+ * Black ground, ivory for sacred text, gold for references and accents,
+ * a book serif for translations and quotes, Plus Jakarta Sans for the interface.
+ */
+@theme {
+  --font-quote: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --font-arabic: 'Amiri', 'Noto Naskh Arabic', 'Geeza Pro', serif;
+  --color-ivory: #f5ecd7;
+  --color-gold: #e6c27a;
+  --color-gold-deep: #b8913f;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -135,4 +148,50 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-heart-pop, .animate-marquee, .animate-spin-slow { animation: none; }
+}
+
+/* Keyboard focus that is visible on the dark UI */
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Eight-point star lattice (khatam), drawn as a repeating tile behind Quran and Hadith reels */
+.pattern-khatam {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e6c27a' stroke-width='1'%3E%3Cpath d='M22 22h28v28H22z'/%3E%3Cpath d='M36 16.2 55.8 36 36 55.8 16.2 36z'/%3E%3Cpath d='M36 0v16.2M36 55.8V72M0 36h16.2M55.8 36H72M0 0l22 22M72 0 50 22M0 72l22-22M72 72 50 50'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+  background-position: center;
+}
+
+/* Ornamental divider between the Arabic and the translation */
+.verse-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-gold);
+}
+.verse-divider::before,
+.verse-divider::after {
+  content: '';
+  height: 1px;
+  width: 44px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold) 70%, transparent));
+}
+.verse-divider::after {
+  transform: scaleX(-1);
+}
+
+/* Gentle entrance for reel text when a new reel slides in */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise-in {
+  animation: rise-in 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise-in, .animate-pulse, .animate-ping, .animate-bounce { animation: none !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

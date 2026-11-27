@@ -1,21 +1,28 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { CURATED_REELS } from './data/curatedReels';
 import { MicroReel, UserSavedData, UserProfile } from './types';
 import { ReelCard } from './components/ReelCard';
-import { AIGeneratorModal } from './components/AIGeneratorModal';
-import { KnowledgeVaultModal } from './components/KnowledgeVaultModal';
-import { GoogleAuthModal } from './components/GoogleAuthModal';
-import { ShareReelModal } from './components/ShareReelModal';
-import { FocusMusicSelector } from './components/FocusMusicSelector';
-import { DesktopCompanionDeck } from './components/DesktopCompanionDeck';
 import { AppNav, AppTab } from './components/AppNav';
-import { ExploreView } from './components/ExploreView';
-import { ProfileView, SavedView } from './components/ProfileView';
+import { MindfulBreak } from './components/MindfulBreak';
+
+/** Show a mindful pause after this many reels in a row. */
+const BREAK_EVERY = 12;
 import { useSpeech } from './utils/useSpeech';
 import { focusMusic } from './utils/focusMusicEngine';
 import { getReelCreator, getReelSoundtrack, isScriptureReel } from './utils/reelMeta';
 import { ChevronUp, ChevronDown, ChevronLeft, Music, Search, Users, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence, type Variants } from 'motion/react';
+
+// Screens and popups load on first use, keeping the first download small.
+const AIGeneratorModal = lazy(() => import('./components/AIGeneratorModal').then((m) => ({ default: m.AIGeneratorModal })));
+const KnowledgeVaultModal = lazy(() => import('./components/KnowledgeVaultModal').then((m) => ({ default: m.KnowledgeVaultModal })));
+const ProfileSetupModal = lazy(() => import('./components/ProfileSetupModal').then((m) => ({ default: m.ProfileSetupModal })));
+const ShareReelModal = lazy(() => import('./components/ShareReelModal').then((m) => ({ default: m.ShareReelModal })));
+const FocusMusicSelector = lazy(() => import('./components/FocusMusicSelector').then((m) => ({ default: m.FocusMusicSelector })));
+const DesktopCompanionDeck = lazy(() => import('./components/DesktopCompanionDeck').then((m) => ({ default: m.DesktopCompanionDeck })));
+const ExploreView = lazy(() => import('./components/ExploreView').then((m) => ({ default: m.ExploreView })));
+const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
+const SavedView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.SavedView })));
 
 const STORAGE_KEY_USER_DATA = 'fehem_reels_user_data_v1';
 const STORAGE_KEY_CUSTOM_REELS = 'fehem_reels_custom_v1';
@@ -105,15 +112,23 @@ export default function App() {
     };
   });
 
-  // Google User Profile state
+  // Profile on this device (name only; there is no account system yet)
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_USER_PROFILE) || localStorage.getItem('devmind_reels_google_profile_v1');
-      if (saved) return JSON.parse(saved);
+      if (!saved) return null;
+      const profile = JSON.parse(saved) as UserProfile;
+      // Older versions had a placeholder "Continue with Google" button that filled in a
+      // hardcoded name, email and stock photo. Drop those so no one carries another person's details.
+      if (profile.provider === 'google') {
+        const cleaned: UserProfile = { id: profile.id, name: profile.name === 'Hasan Kha' ? 'Guest learner' : profile.name, email: '', provider: 'guest' };
+        localStorage.setItem(STORAGE_KEY_USER_PROFILE, JSON.stringify(cleaned));
+        return cleaned;
+      }
+      return profile;
     } catch {
-      // fallback
+      return null;
     }
-    return null;
   });
 
   // Navigation state
@@ -166,37 +181,13 @@ export default function App() {
     }
   }, [userData]);
 
-  // Sync with backend /api/user/record when user profile is active
-  const handleSyncWithServer = useCallback(async () => {
-    if (!userProfile) return;
-    try {
-      await fetch('/api/user/record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: userProfile.id,
-          email: userProfile.email,
-          data: userData,
-        }),
-      });
-    } catch {
-      // silent sync failure
-    }
-  }, [userData, userProfile]);
-
-  useEffect(() => {
-    if (userProfile) {
-      handleSyncWithServer();
-    }
-  }, [userData, userProfile, handleSyncWithServer]);
-
-  // Handle Google Auth state changes
-  const handleAuthChange = (profile: UserProfile | null) => {
+  const handleProfileChange = (profile: UserProfile | null) => {
     setUserProfile(profile);
-    if (profile) {
-      localStorage.setItem(STORAGE_KEY_USER_PROFILE, JSON.stringify(profile));
-    } else {
-      localStorage.removeItem(STORAGE_KEY_USER_PROFILE);
+    try {
+      if (profile) localStorage.setItem(STORAGE_KEY_USER_PROFILE, JSON.stringify(profile));
+      else localStorage.removeItem(STORAGE_KEY_USER_PROFILE);
+    } catch {
+      // Storage blocked (private mode): the profile still works for this visit.
     }
   };
 
@@ -231,26 +222,39 @@ export default function App() {
   // Scroll transition direction: 1 = next (slide up), -1 = prev (slide down)
   const [scrollDirection, setScrollDirection] = useState<number>(1);
 
+  // Mindful breaks: count reels watched this visit and pause every BREAK_EVERY.
+  const [breakVariant, setBreakVariant] = useState<'break' | 'end' | null>(null);
+  const [reelsViewed, setReelsViewed] = useState(0);
+  const sessionStartRef = useRef(Date.now());
+
   const resetPlayback = useCallback(() => {
     speech.stop();
     setAutoPlayProgress(0);
   }, [speech]);
 
   const handleNext = useCallback(() => {
-    if (currentIndex < filteredReels.length - 1) {
-      setScrollDirection(1);
-      setCurrentIndex((prev) => prev + 1);
-      resetPlayback();
+    if (breakVariant) return;
+    if (currentIndex >= filteredReels.length - 1) {
+      // End of this feed, like Instagram's "You're all caught up".
+      if (filteredReels.length > 1) setBreakVariant('end');
+      return;
     }
-  }, [currentIndex, filteredReels.length, resetPlayback]);
+    setScrollDirection(1);
+    setCurrentIndex((prev) => prev + 1);
+    resetPlayback();
+    const viewed = reelsViewed + 1;
+    setReelsViewed(viewed);
+    if (viewed % BREAK_EVERY === 0) setBreakVariant('break');
+  }, [breakVariant, currentIndex, filteredReels.length, resetPlayback, reelsViewed]);
 
   const handlePrev = useCallback(() => {
+    if (breakVariant) return;
     if (currentIndex > 0) {
       setScrollDirection(-1);
       setCurrentIndex((prev) => prev - 1);
       resetPlayback();
     }
-  }, [currentIndex, resetPlayback]);
+  }, [breakVariant, currentIndex, resetPlayback]);
 
   // Vertical drag/flick between reels
   const handleDragEnd = (
@@ -271,31 +275,33 @@ export default function App() {
 
   // Sound follows the video: it pauses with the reel and when you leave the Home tab.
   useEffect(() => {
-    focusMusic.setHold(!(isFeedVisible && isAutoPlay && Boolean(currentReel)));
-  }, [isFeedVisible, isAutoPlay, currentReel]);
+    focusMusic.setHold(!(isFeedVisible && isAutoPlay && Boolean(currentReel) && !breakVariant));
+  }, [isFeedVisible, isAutoPlay, currentReel, breakVariant]);
   const handleShuffleMusic = () => focusMusic.selectRandomTrack();
 
   // Auto-play timer: advances to the next reel when the progress line fills.
   // Pausing keeps the progress where it is, like pausing a video.
   useEffect(() => {
-    if (!isAutoPlay || !isFeedVisible) return;
+    if (!isAutoPlay || !isFeedVisible || breakVariant) return;
 
     const duration = (currentReel?.estimatedReadSeconds || 25) * 1000;
     const intervalTime = 100;
     const increment = (intervalTime / duration) * 100;
 
     const timer = setInterval(() => {
-      setAutoPlayProgress((prev) => {
-        if (prev >= 100) {
-          handleNext();
-          return 0;
-        }
-        return prev + increment;
-      });
+      setAutoPlayProgress((prev) => Math.min(100, prev + increment));
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [isAutoPlay, isFeedVisible, currentReel, handleNext]);
+  }, [isAutoPlay, isFeedVisible, currentReel, breakVariant]);
+
+  // Advance once the progress line is full (kept out of the state updater so it runs exactly once).
+  useEffect(() => {
+    if (autoPlayProgress >= 100) {
+      setAutoPlayProgress(0);
+      handleNext();
+    }
+  }, [autoPlayProgress, handleNext]);
 
   // Interactions: Like, Bookmark, Follow, Action Items, Quizzes
   const toggleInList = (list: string[], id: string) => (list.includes(id) ? list.filter((i) => i !== id) : [...list, id]);
@@ -317,7 +323,7 @@ export default function App() {
   // Keyboard navigation & shortcuts (feed only)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isFeedVisible || isAIModalOpen || isVaultOpen || isAuthModalOpen || isMusicSelectorOpen || sharingReel) return;
+      if (!isFeedVisible || breakVariant || isAIModalOpen || isVaultOpen || isAuthModalOpen || isMusicSelectorOpen || sharingReel) return;
       if (['input', 'textarea'].includes((document.activeElement?.tagName || '').toLowerCase())) return;
 
       if (e.key === 'ArrowDown' || e.key === 'j') {
@@ -344,7 +350,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev, isFeedVisible, isAIModalOpen, isVaultOpen, isAuthModalOpen, isMusicSelectorOpen, sharingReel, currentReel]);
+  }, [handleNext, handlePrev, isFeedVisible, breakVariant, isAIModalOpen, isVaultOpen, isAuthModalOpen, isMusicSelectorOpen, sharingReel, currentReel]);
 
   // Wheel / trackpad: one reel per gesture
   const lastWheelTimeRef = useRef(0);
@@ -431,6 +437,7 @@ export default function App() {
       className="w-full h-[100dvh] bg-black text-neutral-100 flex flex-col md:flex-row overflow-hidden relative selection:bg-rose-500/30"
     >
       <main className="flex-1 min-h-0 min-w-0 relative bg-[#07070b]">
+        <Suspense fallback={<div className="h-full w-full" />}>
         {/* HOME: full-screen vertical reels */}
         {activeTab === 'home' && (
           <div className="h-full w-full flex items-center justify-center md:gap-4 md:py-4">
@@ -489,6 +496,26 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              {breakVariant && (
+                <MindfulBreak
+                  variant={breakVariant}
+                  reelsViewed={reelsViewed}
+                  minutes={Math.round((Date.now() - sessionStartRef.current) / 60000)}
+                  savedCount={userData.bookmarkedIds.length}
+                  onContinue={() => setBreakVariant(null)}
+                  onReviewSaved={() => {
+                    setBreakVariant(null);
+                    goToTab('saved');
+                  }}
+                  onRestart={() => {
+                    setBreakVariant(null);
+                    setScrollDirection(-1);
+                    setCurrentIndex(0);
+                    resetPlayback();
+                  }}
+                />
+              )}
 
               {filteredReels.length === 0 || !currentReel ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-8 md:rounded-lg bg-[#0b0b10]">
@@ -593,6 +620,7 @@ export default function App() {
             {/* Large screens: optional study panel next to the reel */}
             {isDesktopStudioMode && currentReel && (
               <div className="hidden lg:block shrink-0 h-full overflow-y-auto no-scrollbar">
+                <Suspense fallback={null}>
                 <DesktopCompanionDeck
                   reel={currentReel}
                   isLiked={userData.likedIds.includes(currentReel.id)}
@@ -611,6 +639,7 @@ export default function App() {
                   musicTrackName={musicTrackName}
                   onCloseCompanionDeck={() => setIsDesktopStudioMode(false)}
                 />
+                </Suspense>
               </div>
             )}
           </div>
@@ -645,6 +674,7 @@ export default function App() {
             onToggleStudyPanel={() => setIsDesktopStudioMode((p) => !p)}
           />
         )}
+        </Suspense>
       </main>
 
       <AppNav
@@ -655,25 +685,23 @@ export default function App() {
         savedCount={userData.bookmarkedIds.length}
       />
 
-      <FocusMusicSelector isOpen={isMusicSelectorOpen} onClose={() => setIsMusicSelectorOpen(false)} />
+      <Suspense fallback={null}>
+      {isMusicSelectorOpen && <FocusMusicSelector isOpen onClose={() => setIsMusicSelectorOpen(false)} />}
 
-      <GoogleAuthModal
-        isOpen={isAuthModalOpen}
+      {isAuthModalOpen && <ProfileSetupModal
+        isOpen
         onClose={() => setIsAuthModalOpen(false)}
         userProfile={userProfile}
-        userData={userData}
-        onSignInWithGoogle={(profile) => handleAuthChange(profile)}
-        onSignOut={() => handleAuthChange(null)}
-        onSyncData={handleSyncWithServer}
-        onAuthChange={handleAuthChange}
-      />
+        onSave={handleProfileChange}
+        onRemove={() => handleProfileChange(null)}
+      />}
 
-      <ShareReelModal isOpen={Boolean(sharingReel)} reel={sharingReel} onClose={() => setSharingReel(null)} />
+      {sharingReel && <ShareReelModal isOpen reel={sharingReel} onClose={() => setSharingReel(null)} />}
 
-      <AIGeneratorModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} onReelGenerated={handleReelGenerated} />
+      {isAIModalOpen && <AIGeneratorModal isOpen onClose={() => setIsAIModalOpen(false)} onReelGenerated={handleReelGenerated} />}
 
-      <KnowledgeVaultModal
-        isOpen={isVaultOpen}
+      {isVaultOpen && <KnowledgeVaultModal
+        isOpen
         onClose={() => setIsVaultOpen(false)}
         allReels={allReels}
         userData={userData}
@@ -682,7 +710,8 @@ export default function App() {
           handleSelectReelById(id);
         }}
         onRemoveBookmark={handleToggleBookmark}
-      />
+      />}
+      </Suspense>
     </div>
   );
 }

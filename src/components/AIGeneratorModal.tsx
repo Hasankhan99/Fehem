@@ -74,10 +74,10 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xl animate-in fade-in duration-200">
+    <div role="dialog" aria-modal="true" aria-label="Create a reel with AI" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xl animate-in fade-in duration-200">
       <div className="w-full max-w-lg glass-panel bg-neutral-950/90 rounded-3xl p-5 sm:p-6 overflow-hidden relative shadow-2xl border border-white/15">
         {/* Close Button */}
-        <button
+        <button aria-label="Close"
           id="btn-close-ai-modal"
           onClick={onClose}
           disabled={isLoading}
@@ -93,10 +93,10 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold text-white tracking-tight">
-              Create Psychology Micro-Reel
+              Create a reel with AI
             </h2>
             <p className="text-xs text-white/60">
-              Distill single high-leverage concepts from world-class psychology literature
+              Type a book or idea and get a short lesson reel
             </p>
           </div>
         </div>

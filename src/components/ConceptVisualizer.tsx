@@ -22,22 +22,8 @@ import {
 } from 'lucide-react';
 import { ConceptVisualType, QuotePhase } from '../types';
 
-export const AVAILABLE_ANIMATION_TYPES: ConceptVisualType[] = [
-  'stimulus-response-gap',
-  'system1-system2',
-  'habit-loop',
-  'compounding-curve',
-  'eisenhower-matrix',
-  'growth-mindset',
-  'dichotomy-of-control',
-  'tactical-empathy',
-  'deep-work-funnel',
-  'eat-that-frog',
-  'grit-equation',
-  'essentialism-filter',
-  'psychology-money',
-  'power-of-now',
-];
+import { AVAILABLE_ANIMATION_TYPES } from './conceptTypes';
+export { AVAILABLE_ANIMATION_TYPES };
 
 interface ConceptVisualizerProps {
   type?: ConceptVisualType;

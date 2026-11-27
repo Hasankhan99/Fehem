@@ -91,10 +91,10 @@ Learn on Fehem: ${shareUrl}`;
   )}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-150">
+    <div role="dialog" aria-modal="true" aria-label="Share this reel" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-150">
       <div className="w-full max-w-md glass-panel bg-neutral-950/90 rounded-3xl border border-white/15 p-5 sm:p-6 shadow-2xl overflow-hidden relative">
         {/* Close Button */}
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="absolute top-4 right-4 p-2 rounded-full glass-pill text-white/70 hover:text-white transition-colors"
         >
@@ -107,8 +107,8 @@ Learn on Fehem: ${shareUrl}`;
             <Share2 className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white tracking-tight">Share Micro-Reel</h3>
-            <p className="text-xs text-white/60">Send this concept to peers, social feeds, or notes</p>
+            <h3 className="text-base font-bold text-white tracking-tight">Share this reel</h3>
+            <p className="text-xs text-white/60">Send it to a friend or save it to your notes</p>
           </div>
         </div>
 

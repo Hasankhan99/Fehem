@@ -21,7 +21,7 @@ export const ReelGrid: React.FC<ReelGridProps> = ({ reels, onSelect, emptyIcon, 
             {emptyIcon}
           </div>
         )}
-        {emptyTitle && <h3 className="text-xl font-extrabold text-white mb-1">{emptyTitle}</h3>}
+        {emptyTitle && <h2 className="text-xl font-extrabold text-white mb-1">{emptyTitle}</h2>}
         {emptyText && <p className="text-sm text-white/60 max-w-xs">{emptyText}</p>}
       </div>
     );
@@ -61,11 +61,11 @@ const ReelTile: React.FC<{ reel: MicroReel; onSelect: (reel: MicroReel) => void 
           </p>
         ) : null}
 
-        <h4
+        <h2
           className={`${scripture && reel.arabicText ? 'mt-1' : 'mt-auto'} text-[11px] sm:text-sm font-extrabold text-white leading-tight line-clamp-3 drop-shadow`}
         >
           {reel.title}
-        </h4>
+        </h2>
         <p className="mt-0.5 text-[9px] sm:text-[11px] text-white/60 truncate">{reel.source.name}</p>
       </div>
 

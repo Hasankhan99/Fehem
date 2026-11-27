@@ -93,7 +93,7 @@ export const DesktopCompanionDeck: React.FC<DesktopCompanionDeckProps> = ({
           <div className="flex items-center space-x-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30 flex items-center space-x-1">
               <Sparkles className="w-3 h-3 text-rose-400" />
-              <span>Studio Companion</span>
+              <span>Study panel</span>
             </span>
             <span className="text-[10px] font-mono text-white/50">
               {reel.category.toUpperCase()}
@@ -117,7 +117,7 @@ export const DesktopCompanionDeck: React.FC<DesktopCompanionDeckProps> = ({
             >
               <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-amber-400' : ''}`} />
             </button>
-            <button
+            <button aria-label="Close"
               onClick={onCloseCompanionDeck}
               className="p-1.5 rounded-lg glass-pill text-white/50 hover:text-white transition-colors"
               title="Minimize Companion Deck (Focus Reel Mode)"
@@ -196,7 +196,7 @@ export const DesktopCompanionDeck: React.FC<DesktopCompanionDeckProps> = ({
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center space-x-1.5">
                   <Zap className="w-4 h-4 fill-amber-400" />
-                  <span>2-Minute Immediate Challenge</span>
+                  <span>Try it now · 2 minutes</span>
                 </span>
                 <span className="text-[10px] font-mono text-amber-300/80 bg-amber-400/15 px-2 py-0.5 rounded-full">
                   Actionable
@@ -212,7 +212,7 @@ export const DesktopCompanionDeck: React.FC<DesktopCompanionDeckProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center space-x-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Key Principles (Click to mark applied)</span>
+                  <span>Takeaways · tap the ones you have applied</span>
                 </h4>
               </div>
 

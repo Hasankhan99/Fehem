@@ -47,6 +47,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({ reels, onSelectReel })
   return (
     <div className="h-full overflow-y-auto no-scrollbar">
       <div className="sticky top-0 z-10 bg-[#07070b]/95 backdrop-blur-md px-3 pt-3 pb-2 space-y-2.5">
+        <h1 className="sr-only">Explore</h1>
         <label className="flex items-center gap-2 h-10 px-3 rounded-xl bg-white/10 focus-within:bg-white/15 transition-colors">
           <Search className="w-4 h-4 text-white/60 shrink-0" />
           <input

@@ -47,7 +47,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   );
 
   const name = userProfile?.name || 'Guest learner';
-  const username = userProfile?.email?.split('@')[0] || 'guest';
+  const username = userProfile ? userProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '') || 'me' : 'guest';
 
   const stats = [
     { label: 'Day streak', value: userData.streakDays },
@@ -94,7 +94,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <div className="px-4 pt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={onOpenAccount} className="h-9 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-semibold text-white">
-            {userProfile ? 'Account & sync' : 'Sign in to sync'}
+            {userProfile ? 'Edit profile' : 'Set up profile'}
           </button>
           <button type="button" onClick={onOpenVault} className="h-9 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-semibold text-white">
             Study notes

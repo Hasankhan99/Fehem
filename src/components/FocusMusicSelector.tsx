@@ -141,7 +141,7 @@ export const FocusMusicSelector: React.FC<FocusMusicSelectorProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xl animate-in fade-in duration-150">
+    <div role="dialog" aria-modal="true" aria-label="Reel sounds" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xl animate-in fade-in duration-150">
       <div className="w-full max-w-md glass-panel bg-neutral-950/95 rounded-3xl border border-white/15 p-5 shadow-2xl overflow-hidden relative flex flex-col max-h-[85vh]">
         {/* Header */}
         <div className="flex items-center justify-between mb-3.5 shrink-0">
@@ -159,6 +159,7 @@ export const FocusMusicSelector: React.FC<FocusMusicSelectorProps> = ({
             onClick={onClose}
             className="p-1.5 rounded-full glass-pill text-white/70 hover:text-white transition-colors text-xs font-mono"
             title="Close"
+            aria-label="Close"
           >
             ✕
           </button>

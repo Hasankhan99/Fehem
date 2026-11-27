@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
@@ -6,7 +7,8 @@ import { GoogleGenAI, Type } from "@google/genai";
 
 dotenv.config();
 
-const PORT = 3000;
+// Hosting platforms (Render, Railway, Cloud Run) assign the port through $PORT.
+const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   const app = express();
@@ -26,38 +28,12 @@ async function startServer() {
     });
   }
 
-  // In-memory store for user learning records and synced progress
-  const userRecordsStore: Record<string, any> = {};
-
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
     res.json({
       status: "ok",
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
     });
-  });
-
-  // User Record Tracking API (Google Auth & guest sync)
-  app.get("/api/user/record", (req, res) => {
-    const userId = (req.query.userId as string) || (req.query.email as string);
-    if (!userId) {
-      return res.status(400).json({ error: "userId or email query param required" });
-    }
-    const record = userRecordsStore[userId] || null;
-    res.json({ status: "ok", record });
-  });
-
-  app.post("/api/user/record", (req, res) => {
-    const { userId, email, data } = req.body;
-    const key = userId || email;
-    if (!key || !data) {
-      return res.status(400).json({ error: "userId and data payload required" });
-    }
-    userRecordsStore[key] = {
-      ...data,
-      updatedAt: new Date().toISOString(),
-    };
-    res.json({ status: "ok", record: userRecordsStore[key] });
   });
 
   // AI Micro-Reel Generation Endpoint
@@ -273,8 +249,17 @@ CRITICAL GUIDELINES:
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    // Gzip responses: the reel content shrinks from about 525 KB to 166 KB.
+    app.use(compression());
+    // Built files have a content hash in their name, so browsers can keep them for a year.
+    app.use(
+      "/assets",
+      express.static(path.join(distPath, "assets"), { maxAge: "1y", immutable: true, fallthrough: false })
+    );
+    // index.html must always be fresh so visitors pick up new versions straight away.
+    app.use(express.static(distPath, { maxAge: 0, setHeaders: (res) => res.setHeader("Cache-Control", "no-cache") }));
     app.get("*", (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
