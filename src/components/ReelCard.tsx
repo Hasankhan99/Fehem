@@ -120,6 +120,26 @@ export const ReelCard: React.FC<ReelCardProps> = ({
   onToggleFollow,
 }) => {
   const [captionExpanded, setCaptionExpanded] = useState(false);
+  // Is there content below the fold of the reel's text area?
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const updateMoreBelow = () => {
+    const el = contentRef.current;
+    if (el) setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 6);
+  };
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    updateMoreBelow();
+    // Re-check once fonts load and whenever the space changes (rotation, window resize).
+    const ro = new ResizeObserver(updateMoreBelow);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    document.fonts?.ready.then(updateMoreBelow).catch(() => {});
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reel.id]);
   const [showDeepDive, setShowDeepDive] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   const lastTapRef = useRef<number>(0);
@@ -232,17 +252,22 @@ export const ReelCard: React.FC<ReelCardProps> = ({
         className="absolute top-16 right-3 z-20 h-8 min-w-8 px-2 rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center gap-1.5 text-white active:scale-90 transition-transform"
       >
         {isSoundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        {!isSoundOn && index === 0 && <span className="text-[12px] font-semibold pr-0.5">Tap for sound</span>}
+        {!isSoundOn && index === 0 && (
+          <span className="text-[12px] font-semibold pr-0.5 [@media(max-height:700px)]:hidden">Tap for sound</span>
+        )}
       </button>
 
       {/* Room for the transparent feed tabs that overlay the top of the reel */}
       <div className="h-14 shrink-0" />
 
       {/* CENTER: the reel's content. Scrolls inside itself when a passage is long. */}
+      <div className="relative z-10 flex-1 min-h-0 w-full flex flex-col">
       <div
+        ref={contentRef}
+        onScroll={updateMoreBelow}
         tabIndex={0}
         aria-label={`${reel.title}. ${reel.source.name}`}
-        className={`relative z-10 flex-1 min-h-0 w-full overflow-y-auto no-scrollbar px-5 pr-16 sm:px-8 sm:pr-20 ${reel.arabicText ? 'pt-9' : 'pt-3'} pb-2 flex flex-col [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto focus-visible:outline-offset-[-4px]`}
+        className={`relative flex-1 min-h-0 w-full overflow-y-auto no-scrollbar px-5 pr-16 sm:px-8 sm:pr-20 ${reel.arabicText ? 'pt-9' : 'pt-3'} pb-2 flex flex-col [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto focus-visible:outline-offset-[-4px]`}
       >
         <ReelStage
           reel={reel}
@@ -250,8 +275,33 @@ export const ReelCard: React.FC<ReelCardProps> = ({
         />
       </div>
 
+      {/* When a long passage doesn't fit, say so, so the English translation is never missed. */}
+      {moreBelow && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent flex items-end justify-center pb-1.5 pr-12">
+          <button
+            id="btn-scroll-more"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              const el = contentRef.current;
+              const target = el?.querySelector('blockquote');
+              if (el && target && reel.arabicText && target.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'end' });
+              } else {
+                el?.scrollBy({ top: el.clientHeight * 0.8, behavior: 'smooth' });
+              }
+            }}
+            className="pointer-events-auto h-7 px-3 rounded-full bg-white/15 backdrop-blur-sm text-[12px] font-semibold text-white flex items-center gap-1"
+          >
+            {reel.arabicText ? 'Scroll for translation' : 'Scroll to read more'}
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+      </div>
+
       {/* RIGHT: Instagram action column (plain icons, counts underneath) */}
-      <div className="absolute right-2 bottom-24 z-20 flex flex-col items-center gap-4 text-white">
+      <div className="absolute right-2 bottom-24 z-20 flex flex-col items-center gap-4 text-white [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:[&_svg]:size-6">
         <ActionButton
           id={`btn-like-${reel.id}`}
           label={formatCount(likeCount)}

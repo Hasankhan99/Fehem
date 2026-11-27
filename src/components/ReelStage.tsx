@@ -9,9 +9,19 @@ interface ReelStageProps {
 
 /** Text sizes step down as passages get longer, so short verses feel monumental and long ones still fit. */
 const arabicSize = (n: number) =>
-  n <= 60 ? 'text-[32px] sm:text-[36px]' : n <= 120 ? 'text-[25px] sm:text-[29px]' : n <= 180 ? 'text-[22px] sm:text-[25px]' : 'text-[20px] sm:text-[22px]';
+  n <= 60
+    ? 'text-[32px] sm:text-[36px] max-[359px]:text-[26px]'
+    : n <= 120
+      ? 'text-[25px] sm:text-[29px] max-[359px]:text-[21px] [@media(max-height:700px)]:text-[22px]'
+      : n <= 180
+        ? 'text-[22px] sm:text-[25px] max-[359px]:text-[19px] [@media(max-height:700px)]:text-[19px]'
+        : 'text-[20px] sm:text-[22px] max-[359px]:text-[17px] [@media(max-height:700px)]:text-[17px]';
 const translationSize = (n: number) =>
-  n <= 110 ? 'text-[19px] sm:text-[21px]' : n <= 190 ? 'text-[17px] sm:text-[19px]' : 'text-[16px] sm:text-[17px]';
+  n <= 110
+    ? 'text-[19px] sm:text-[21px] max-[359px]:text-[17px]'
+    : n <= 190
+      ? 'text-[17px] sm:text-[19px] max-[359px]:text-[15.5px] [@media(max-height:700px)]:text-[16px]'
+      : 'text-[16px] sm:text-[17px] max-[359px]:text-[15px] [@media(max-height:700px)]:text-[15px]';
 
 /** Which of the three reflection lines is showing, following the reel's progress line. */
 const phaseIndex = (progress: number) => (progress < 34 ? 0 : progress < 67 ? 1 : 2);
@@ -31,7 +41,7 @@ const ReflectionLine: React.FC<{ reel: MicroReel; progress: number }> = ({ reel,
   const i = phaseIndex(progress);
   const phase = phases[i];
   return (
-    <div className="w-full max-w-[30rem] flex flex-col items-center gap-2">
+    <div className="w-full max-w-[30rem] flex flex-col items-center gap-2 [@media(max-height:700px)]:hidden max-[359px]:hidden">
       <div className="flex items-center gap-1.5" aria-hidden="true">
         {[0, 1, 2].map((d) => (
           <span key={d} className={`h-1 rounded-full transition-all duration-300 ${d === i ? 'w-5 bg-gold' : 'w-1.5 bg-white/25'}`} />
@@ -55,13 +65,16 @@ const ScriptureStage: React.FC<{ reel: MicroReel; progress: number }> = ({ reel,
   const arabic = reel.arabicText || '';
 
   return (
-    <div key={reel.id} className="w-full max-w-[34rem] mx-auto flex flex-col items-center text-center gap-4 animate-rise-in">
+    <div
+      key={reel.id}
+      className="w-full max-w-[34rem] mx-auto flex flex-col items-center text-center gap-4 max-[359px]:gap-2.5 [@media(max-height:700px)]:gap-2.5 animate-rise-in"
+    >
       <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-gold">
         <Star8 className="w-3.5 h-3.5" />
         {isQuran ? `Surah ${reference}` : reference}
       </p>
 
-      <p dir="rtl" lang="ar" className={`font-arabic text-ivory leading-[1.95] ${arabicSize(arabic.length)}`}>
+      <p dir="rtl" lang="ar" className={`font-arabic text-ivory leading-[1.95] [@media(max-height:700px)]:leading-[1.75] max-[359px]:leading-[1.75] ${arabicSize(arabic.length)}`}>
         {arabic}
       </p>
 
@@ -69,7 +82,7 @@ const ScriptureStage: React.FC<{ reel: MicroReel; progress: number }> = ({ reel,
         <Star8 className="w-3 h-3" />
       </div>
 
-      <blockquote lang="en" className={`font-quote text-white/90 leading-[1.5] text-balance ${translationSize(reel.coreIdea.length)}`}>
+      <blockquote lang="en" className={`font-quote text-white/90 leading-[1.5] max-[359px]:leading-[1.42] text-balance ${translationSize(reel.coreIdea.length)}`}>
         “{reel.coreIdea}”
       </blockquote>
 
