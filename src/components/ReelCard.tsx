@@ -122,14 +122,12 @@ export const ReelCard: React.FC<ReelCardProps> = ({
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [showDeepDive, setShowDeepDive] = useState(false);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
-  const [viewMode, setViewMode] = useState<'visual' | 'quote'>('visual');
   const lastTapRef = useRef<number>(0);
 
   // Reset view & deep dive when reel changes
   useEffect(() => {
     setShowDeepDive(false);
     setCaptionExpanded(false);
-    setViewMode('visual');
   }, [reel.id]);
 
   // Instagram-style taps: one tap pauses/resumes, two quick taps like the reel.
@@ -244,14 +242,11 @@ export const ReelCard: React.FC<ReelCardProps> = ({
       <div
         tabIndex={0}
         aria-label={`${reel.title}. ${reel.source.name}`}
-        className="relative z-10 flex-1 min-h-0 w-full overflow-y-auto no-scrollbar px-5 pr-16 sm:px-8 sm:pr-20 pt-9 pb-2 flex flex-col [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto focus-visible:outline-offset-[-4px]"
+        className={`relative z-10 flex-1 min-h-0 w-full overflow-y-auto no-scrollbar px-5 pr-16 sm:px-8 sm:pr-20 ${reel.arabicText ? 'pt-9' : 'pt-3'} pb-2 flex flex-col [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto focus-visible:outline-offset-[-4px]`}
       >
         <ReelStage
           reel={reel}
           autoPlayProgress={autoPlayProgress}
-          isAutoPlay={isAutoPlay}
-          viewMode={viewMode}
-          onChangeViewMode={setViewMode}
         />
       </div>
 

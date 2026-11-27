@@ -1,17 +1,10 @@
-import React, { lazy, Suspense } from 'react';
+import React from 'react';
 import { MicroReel } from '../types';
-import { AVAILABLE_ANIMATION_TYPES } from './conceptTypes';
-
-// The animated diagrams are the largest component; load them when a book reel first needs one.
-const ConceptVisualizer = lazy(() => import('./ConceptVisualizer').then((m) => ({ default: m.ConceptVisualizer })));
 import { getReelCreator } from '../utils/reelMeta';
 
 interface ReelStageProps {
   reel: MicroReel;
   autoPlayProgress: number;
-  isAutoPlay: boolean;
-  viewMode: 'visual' | 'quote';
-  onChangeViewMode: (mode: 'visual' | 'quote') => void;
 }
 
 /** Text sizes step down as passages get longer, so short verses feel monumental and long ones still fit. */
@@ -109,83 +102,48 @@ const BookSpine: React.FC<{ reel: MicroReel }> = ({ reel }) => {
   );
 };
 
-/** Book lesson: a headline, then the diagram or a large editorial quote. */
-const BookStage: React.FC<ReelStageProps> = ({ reel, autoPlayProgress, isAutoPlay, viewMode, onChangeViewMode }) => {
-  const hasDiagram = Boolean(
-    reel.visualConceptType && reel.visualConceptType !== 'none' && AVAILABLE_ANIMATION_TYPES.includes(reel.visualConceptType)
-  );
-  const showDiagram = hasDiagram && viewMode === 'visual';
+/** Headline and quote sizes step down with length so every book reel fits on one phone screen. */
+const headlineSize = (n: number) => (n <= 32 ? 'text-[28px] sm:text-[32px]' : n <= 48 ? 'text-[24px] sm:text-[28px]' : 'text-[22px] sm:text-[26px]');
+const quoteSize = (n: number) => (n <= 160 ? 'text-[20px] sm:text-[22px]' : n <= 200 ? 'text-[18.5px] sm:text-[20px]' : 'text-[17.5px] sm:text-[19px]');
 
+/** Book lesson: left-aligned like a page, so longer quotes are easy to read. */
+const BookStage: React.FC<{ reel: MicroReel }> = ({ reel }) => {
+  const accent = reel.accentColor || getReelCreator(reel).accent;
   return (
-    <div key={reel.id} className="w-full max-w-[34rem] mx-auto flex flex-col items-center text-center gap-4 animate-rise-in">
-      <p className="flex items-center gap-2.5 text-left">
+    <article key={reel.id} className="w-full max-w-[32rem] mx-auto flex flex-col items-start text-left gap-4 max-[359px]:gap-3 animate-rise-in">
+      <p className="flex items-center gap-2.5">
         <BookSpine reel={reel} />
         <span className="min-w-0">
-          <span className="block text-[13px] font-bold text-white leading-tight truncate">{reel.source.name}</span>
-          <span className="block text-[12px] text-white/60 leading-tight truncate">{reel.source.authorOrTopic}</span>
+          <span className="block text-[14px] font-bold text-white leading-tight">{reel.source.name}</span>
+          <span className="block text-[13px] text-white/65 leading-tight">{reel.source.authorOrTopic}</span>
         </span>
       </p>
 
-      <h2 className="text-[26px] sm:text-[30px] font-extrabold text-white leading-[1.15] tracking-tight text-balance drop-shadow">
+      <h2 className={`font-extrabold text-white leading-[1.12] tracking-tight text-balance ${headlineSize(reel.title.length)} max-[359px]:text-[21px]`}>
         {reel.title}
       </h2>
 
-      {showDiagram ? (
-        <div className="w-full">
-          <Suspense fallback={<div className="w-full h-[260px] sm:h-[290px] rounded-2xl bg-white/5 animate-pulse" />}>
-          <ConceptVisualizer
-            type={reel.visualConceptType}
-            title={reel.conceptAnimationLabel || reel.title}
-            category={reel.category}
-            accentColor={reel.accentColor}
-            quote={reel.coreIdea}
-            quoteAuthor={reel.quoteAuthor || reel.source.authorOrTopic}
-            quotePhases={reel.quotePhases}
-            isAutoPlay={isAutoPlay}
-            autoPlayProgress={autoPlayProgress}
-          />
-          </Suspense>
-        </div>
-      ) : (
-        <figure className="w-full flex flex-col items-center gap-3">
-          <span aria-hidden="true" className="font-quote text-[64px] leading-[0.6] h-7" style={{ color: reel.accentColor || '#e6c27a' }}>
+      <figure className="w-full flex flex-col gap-2">
+        <blockquote className={`font-quote leading-[1.48] text-white/95 text-pretty ${quoteSize(reel.coreIdea.length)} max-[359px]:text-[16.5px] max-[359px]:leading-[1.42]`}>
+          {/* Opening mark hangs into the margin so the text block stays aligned */}
+          <span aria-hidden="true" className="font-semibold -ml-[0.42em] mr-[0.04em]" style={{ color: accent }}>
             “
           </span>
-          <blockquote className="font-quote text-[20px] sm:text-[22px] leading-[1.45] text-white/95 text-balance">{reel.coreIdea}</blockquote>
-          <figcaption className="text-[13px] text-white/60">— {reel.quoteAuthor || reel.source.authorOrTopic}</figcaption>
-          {reel.mentalModel && (
-            <p className="mt-1 text-[13px] text-white/75">
-              <span className="font-semibold text-gold">{reel.mentalModel.name}</span>
-              {reel.mentalModel.formulaOrRule && <span className="text-white/60"> · {reel.mentalModel.formulaOrRule}</span>}
-            </p>
-          )}
-        </figure>
-      )}
+          {reel.coreIdea}
+          <span aria-hidden="true" style={{ color: accent }}>”</span>
+        </blockquote>
+        <figcaption className="text-[13px] text-white/60">— {reel.quoteAuthor || reel.source.authorOrTopic}</figcaption>
+      </figure>
 
-      {hasDiagram && (
-        <div role="tablist" aria-label="Show as" className="flex items-center gap-1 p-0.5 rounded-full bg-black/35 backdrop-blur-sm">
-          {(['visual', 'quote'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              role="tab"
-              aria-selected={viewMode === mode}
-              onClick={(e) => {
-                e.stopPropagation();
-                onChangeViewMode(mode);
-              }}
-              className={`h-7 px-3.5 rounded-full text-[12px] font-semibold transition-colors ${
-                viewMode === mode ? 'bg-white text-neutral-950' : 'text-white/70 hover:text-white'
-              }`}
-            >
-              {mode === 'visual' ? 'Diagram' : 'Quote'}
-            </button>
-          ))}
-        </div>
+      {reel.mentalModel && (
+        <p className="hidden [@media(min-height:740px)]:block text-[14px] leading-snug text-white/80">
+          <span className="font-semibold text-gold">Key idea · </span>
+          {reel.mentalModel.name}
+        </p>
       )}
-    </div>
+    </article>
   );
 };
 
-export const ReelStage: React.FC<ReelStageProps> = (props) =>
-  props.reel.arabicText ? <ScriptureStage reel={props.reel} progress={props.autoPlayProgress} /> : <BookStage {...props} />;
+export const ReelStage: React.FC<ReelStageProps> = ({ reel, autoPlayProgress }) =>
+  reel.arabicText ? <ScriptureStage reel={reel} progress={autoPlayProgress} /> : <BookStage reel={reel} />;
